@@ -1005,6 +1005,9 @@ cpu = [
 cuda = [
     { name = "onnxruntime-gpu" },
 ]
+memryx = [
+    { name = "onnxruntime" },
+]
 openvino = [
     { name = "onnxruntime-openvino" },
 ]
@@ -1066,6 +1069,7 @@ requires-dist = [
     { name = "numpy", specifier = ">=2.4.0,<3.0" },
     { name = "onnxruntime", marker = "extra == 'armnn'", specifier = ">=1.23.2,<2" },
     { name = "onnxruntime", marker = "extra == 'cpu'", specifier = ">=1.23.2,<2" },
+    { name = "onnxruntime", marker = "extra == 'memryx'", specifier = ">=1.23.2,<2" },
     { name = "onnxruntime", marker = "extra == 'rknn'", specifier = ">=1.23.2,<2" },
     { name = "onnxruntime-gpu", marker = "extra == 'cuda'", specifier = ">=1.23.2,<2" },
     { name = "onnxruntime-migraphx", marker = "extra == 'rocm'", specifier = ">=1.23.2,<2" },
@@ -1082,7 +1086,7 @@ requires-dist = [
     { name = "tokenizers", specifier = ">=0.15.0,<1.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.22.0,<1.0" },
 ]
-provides-extras = ["cpu", "cuda", "openvino", "armnn", "rknn", "rocm"]
+provides-extras = ["cpu", "cuda", "openvino", "armnn", "rknn", "memryx", "rocm"]
 
 [package.metadata.requires-dev]
 dev = [

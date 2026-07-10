@@ -8,6 +8,7 @@ from typing import Any, ClassVar
 from huggingface_hub import snapshot_download
 
 import immich_ml.sessions.ann.loader
+import immich_ml.sessions.memryx as memryx
 import immich_ml.sessions.rknn as rknn
 from immich_ml.sessions.ort import OrtSession
 
@@ -67,9 +68,10 @@ class InferenceModel(ABC):
 
     def _download(self) -> None:
         ignored_patterns: dict[ModelFormat, list[str]] = {
-            ModelFormat.ONNX: ["*.armnn", "*.rknn"],
-            ModelFormat.ARMNN: ["*.rknn"],
-            ModelFormat.RKNN: ["*.armnn"],
+            ModelFormat.ONNX: ["*.armnn", "*.rknn", "*.dfp"],
+            ModelFormat.ARMNN: ["*.rknn", "*.dfp"],
+            ModelFormat.RKNN: ["*.armnn", "*.dfp"],
+            ModelFormat.MEMRYX: ["*.armnn", "*.rknn", "*.onnx"],
         }
 
         snapshot_download(
@@ -115,6 +117,8 @@ class InferenceModel(ABC):
                 session = OrtSession(model_path)
             case ".rknn":
                 session = rknn.RknnSession(model_path)
+            case ".dfp":
+                session = memryx.MemryxSession(model_path)
             case _:
                 raise ValueError(f"Unsupported model file type: {model_path.suffix}")
         return session
@@ -168,6 +172,16 @@ class InferenceModel(ABC):
 
     @property
     def _model_format_default(self) -> ModelFormat:
+        # Check if MemryX .dfp file exists for this specific model
+        if memryx.is_available:
+            dfp_path = self.model_path_for_format(ModelFormat.MEMRYX)
+            if dfp_path.is_file():
+                log.info(f"DFP file found at {dfp_path}, using MemryX")
+                return ModelFormat.MEMRYX
+            else:
+                log.debug(f"DFP file not found at {dfp_path}, falling back to other formats")
+        
+        # Fallback to other formats
         if rknn.is_available:
             return ModelFormat.RKNN
         elif immich_ml.sessions.ann.loader.is_available and settings.ann:

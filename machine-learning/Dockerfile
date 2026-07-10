@@ -20,6 +20,16 @@ RUN mkdir /opt/armnn && \
 
 FROM builder-cpu AS builder-rknn
 
+FROM builder-cpu AS builder-memryx
+
+# Add MemryX repository and signing key
+RUN apt-get update && apt-get install -y --no-install-recommends wget ca-certificates && \
+    wget -qO- https://developer.memryx.com/deb/memryx.asc | tee /etc/apt/trusted.gpg.d/memryx.asc >/dev/null && \
+    echo 'deb https://developer.memryx.com/deb stable main' | tee /etc/apt/sources.list.d/memryx.list >/dev/null && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends memx-accl memx-accl-plugins && \
+    rm -rf /var/lib/apt/lists/*
+
 # Warning: 25GiB+ disk space required to pull this image
 # TODO: find a way to reduce the image size
 FROM rocm/dev-ubuntu-24.04:7.2-complete@sha256:86e11093b4a7ec2a79b1b6701d10e840a6994f21c7e05929b51eb9be361c683a AS builder-rocm
@@ -38,6 +48,10 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     uv sync --frozen --extra ${DEVICE} --no-dev --no-editable --no-install-project --compile-bytecode --no-progress --active --link-mode copy
+
+RUN if [ "$DEVICE" = "memryx" ]; then \
+    uv pip install --prerelease=allow --index-url https://developer.memryx.com/pip --extra-index-url https://pypi.org/simple memryx; \
+    fi
 
 FROM python:3.11-slim-bookworm@sha256:e2d3af735aff6eeee600b1933bedd99da6645fedf572cc12ef4cc1331f2ceebe AS prod-cpu
 
@@ -113,6 +127,21 @@ ENV LD_PRELOAD=/usr/lib/libmimalloc.so.2 \
     MACHINE_LEARNING_MODEL_ARENA=false
 
 ADD --chmod=644 --checksum=sha256:73993ed4b440460825f21611731564503cc1d5a0c123746477da6cd574f34885 "https://github.com/airockchip/rknn-toolkit2/raw/refs/tags/${RKNN_TOOLKIT_VERSION}/rknpu2/runtime/Linux/librknn_api/aarch64/librknnrt.so" /usr/lib/
+
+FROM prod-cpu AS prod-memryx
+
+ENV LD_PRELOAD=/usr/lib/libmimalloc.so.2 \
+    MACHINE_LEARNING_MODEL_ARENA=false
+
+# Add MemryX repository and install runtime (no manager service)
+RUN apt-get update && apt-get install -y --no-install-recommends wget ca-certificates && \
+    wget -qO- https://developer.memryx.com/deb/memryx.asc | tee /etc/apt/trusted.gpg.d/memryx.asc >/dev/null && \
+    echo 'deb https://developer.memryx.com/deb stable main' | tee /etc/apt/sources.list.d/memryx.list >/dev/null && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends memx-accl memx-accl-plugins && \
+    apt-get remove -y wget && \
+    apt-get autoremove -y && \
+    rm -rf /var/lib/apt/lists/*
 
 FROM prod-${DEVICE} AS prod
 

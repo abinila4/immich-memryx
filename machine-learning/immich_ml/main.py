@@ -229,7 +229,7 @@ async def load(model: InferenceModel) -> InferenceModel:
         with lock:
             try:
                 model.load()
-            except FileNotFoundError as e:
+            except (FileNotFoundError, RuntimeError) as e:
                 if model.model_format == ModelFormat.ONNX:
                     raise e
                 log.warning(

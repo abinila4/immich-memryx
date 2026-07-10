@@ -44,6 +44,7 @@ class ModelFormat(StrEnum):
     ARMNN = "armnn"
     ONNX = "onnx"
     RKNN = "rknn"
+    MEMRYX = "dfp"
 
 
 class ModelSource(StrEnum):

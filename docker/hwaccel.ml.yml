@@ -55,3 +55,10 @@ services:
     volumes:
       - /dev/bus/usb:/dev/bus/usb
       - /usr/lib/wsl:/usr/lib/wsl
+  memryx:
+    devices:
+      - /dev/memx0:/dev/memx0
+    volumes:
+      - /run/mxa_manager:/run/mxa_manager
+      # Uncomment to mount pre-compiled MemryX models from host
+      # - /path/to/your/memryx_models:/cache:ro
